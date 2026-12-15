@@ -22,6 +22,13 @@ class Prefs(context: Context) {
     var manualServerIp: String
         get() = sp.getString("manualServerIp", "") ?: ""
         set(v) = sp.edit().putString("manualServerIp", v).apply()
+    /** Optional A-Z key added to the on-screen special-key row. */
+    var holdKey: String
+        get() = sp.getString("holdKey", "") ?: ""
+        set(v) {
+            val key = v.trim().uppercase().singleOrNull()?.takeIf { it in 'A'..'Z' }?.toString() ?: ""
+            sp.edit().putString("holdKey", key).apply()
+        }
     var preferredServerName: String?
         get() = sp.getString("preferredServerName", null)
         set(v) = sp.edit().putString("preferredServerName", v).apply()

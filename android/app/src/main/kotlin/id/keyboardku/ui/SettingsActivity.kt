@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.text.InputFilter
 import android.text.InputType
 import android.view.ViewGroup
 import android.widget.Button
@@ -116,6 +117,22 @@ class SettingsActivity : Activity() {
             Toast.makeText(this, "Forgotten; the code will be requested again", Toast.LENGTH_SHORT).show()
         }
         button("Reset HID detection (try Bluetooth again)") { prefs.hidUnsupported = false; Toast.makeText(this, "OK", Toast.LENGTH_SHORT).show() }
+
+        header("Custom keyboard key")
+        val holdKey = EditText(this).apply {
+            hint = "One letter, for example E (blank disables)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            filters = arrayOf(InputFilter.LengthFilter(1))
+            setText(prefs.holdKey)
+            setTextColor(Color.WHITE)
+        }
+        col.addView(holdKey)
+        button("Save custom key") {
+            prefs.holdKey = holdKey.text.toString()
+            holdKey.setText(prefs.holdKey)
+            Toast.makeText(this, if (prefs.holdKey.isEmpty()) "Custom key disabled" else "${prefs.holdKey} added to the key row", Toast.LENGTH_SHORT).show()
+        }
+        note("The key appears in the app's key row. Tap for a normal key tap; press and hold to keep it down until you lift your finger.")
 
         header("Trackpad")
         seek("Pointer speed", 0.5f, 3.0f, prefs.pointerSpeed, { "%.2f".format(it) }) { prefs.pointerSpeed = it }

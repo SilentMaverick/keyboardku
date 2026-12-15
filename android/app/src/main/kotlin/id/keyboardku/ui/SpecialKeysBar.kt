@@ -9,6 +9,7 @@ import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
+import id.keyboardku.input.HidKeymap
 import id.keyboardku.input.InputSink
 import id.keyboardku.input.KeyboardState
 import id.keyboardku.input.Keys
@@ -21,6 +22,8 @@ import id.keyboardku.input.Keys
 class SpecialKeysBar(context: Context, private val keyboard: KeyboardState, private val sink: InputSink) : HorizontalScrollView(context) {
     private val row = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
     private val modButtons = HashMap<Int, TextView>()
+    private var customKeyView: TextView? = null
+    private var customKeyLabel: String = ""
     private val dp = resources.displayMetrics.density
 
     init {
@@ -32,6 +35,21 @@ class SpecialKeysBar(context: Context, private val keyboard: KeyboardState, priv
         addView(row, ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         for (s in Keys.SPECIALS) row.addView(makeKey(s))
         keyboard.listener = { refreshMods() }
+    }
+
+    /** Add the configured letter to the key row; its touch down/up reports provide normal hold behavior. */
+    fun setHoldKey(key: String) {
+        val label = key.singleOrNull()?.uppercaseChar()?.takeIf { HidKeymap.usageFor(it) in 0x04..0x1D }?.toString() ?: ""
+        if (label == customKeyLabel) return
+        customKeyView?.let(row::removeView)
+        customKeyView = null
+        customKeyLabel = label
+        if (label.isEmpty()) return
+
+        val usage = HidKeymap.usageFor(label.single())
+        val view = makeKey(Keys.Special(label, usage = usage))
+        customKeyView = view
+        row.addView(view, 0)
     }
 
     private fun bg(color: Int): GradientDrawable = GradientDrawable().apply {

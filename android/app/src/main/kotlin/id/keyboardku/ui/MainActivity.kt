@@ -217,6 +217,7 @@ class MainActivity : Activity(), Transport.Listener {
     }
 
     private fun applyPrefs() {
+        keysBar.setHoldKey(prefs.holdKey)
         val e = trackpad.engine
         e.pointerSpeed = prefs.pointerSpeed
         e.pointerAccel = prefs.pointerAccel
