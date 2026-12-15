@@ -13,7 +13,7 @@ import id.keyboardku.input.InputSink
 import id.keyboardku.input.KeyboardState
 import id.keyboardku.input.Keys
 
-/** Game-oriented layout: WASD movement, hold keys, camera stick and mouse buttons. */
+/** Game layout keeps movement and action keys on the left, with camera and mouse buttons on the right. */
 class GamepadView(
     context: Context,
     private val keyboard: KeyboardState,
@@ -33,10 +33,15 @@ class GamepadView(
             gravity = Gravity.CENTER
             isMotionEventSplittingEnabled = true
         }
-        val movement = LinearLayout(context).apply {
+        val leftControls = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(0xFF0B0D10.toInt())
+            isMotionEventSplittingEnabled = true
+        }
+        val movement = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER
             isMotionEventSplittingEnabled = true
         }
         movement.addView(label("MOVE"), LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (26 * dp).toInt()))
@@ -52,22 +57,41 @@ class GamepadView(
             addView(key("S", HidKeymap.usageFor('S')), keyParams())
             addView(key("D", HidKeymap.usageFor('D')), keyParams())
         })
-        controls.addView(movement, LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
+        leftControls.addView(movement, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        leftControls.addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
+            addView(key("E", HidKeymap.usageFor('E')), actionParams())
+            addView(key("Q", HidKeymap.usageFor('Q')), actionParams())
+        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (54 * dp).toInt()))
+        leftControls.addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
+            addView(modifier("Shift", Keys.MOD_LSHIFT), actionParams())
+            addView(key("Space", Keys.SPACE), actionParams(1.6f))
+        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (58 * dp).toInt()))
+        controls.addView(leftControls, LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
 
+        val rightControls = LinearLayout(context).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
+        }
         val camera = CameraStickView(context, sink)
-        controls.addView(camera, LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f).apply {
+        rightControls.addView(camera, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        rightControls.addView(LinearLayout(context).apply {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
+            addView(mouse("L Click", Keys.BTN_LEFT), actionParams())
+            addView(mouse("R Click", Keys.BTN_RIGHT), actionParams())
+        }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (58 * dp).toInt()))
+        controls.addView(rightControls, LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1.35f).apply {
             leftMargin = (8 * dp).toInt()
         })
         addView(controls, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        val actions = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER; isMotionEventSplittingEnabled = true }
-        actions.addView(modifier("Shift", Keys.MOD_LSHIFT), actionParams(1.1f))
-        actions.addView(key("E", HidKeymap.usageFor('E')), actionParams())
-        actions.addView(key("Q", HidKeymap.usageFor('Q')), actionParams())
-        actions.addView(key("Space", Keys.SPACE), actionParams(1.6f))
-        actions.addView(mouse("L Click", Keys.BTN_LEFT), actionParams(1.3f))
-        actions.addView(mouse("R Click", Keys.BTN_RIGHT), actionParams(1.3f))
-        addView(actions, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (60 * dp).toInt()))
     }
 
     private fun label(text: String) = TextView(context).apply {

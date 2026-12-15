@@ -111,7 +111,7 @@ class MainActivity : Activity(), Transport.Listener {
         status = StatusBar(this)
         trackpad = TrackpadView(this, sink)
         gamepad = GamepadView(this, keyboard, sink) { bit, down -> trackpad.engine.physicalButton(bit, down) }
-        fullKeyboard = FullKeyboardView(this, keyboard, sink) { bit, down -> trackpad.engine.physicalButton(bit, down) }
+        fullKeyboard = FullKeyboardView(this, keyboard)
         keysBar = SpecialKeysBar(this, keyboard, sink)
         capture = KeyCaptureEditText(this, keyboard, sink)
         val dp = resources.displayMetrics.density
