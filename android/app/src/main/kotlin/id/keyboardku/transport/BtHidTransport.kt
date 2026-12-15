@@ -83,19 +83,19 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
         if (started) return
         started = true
         val a = adapter
-        if (a == null) { setState(TransportState.UNSUPPORTED, "Perangkat tidak punya Bluetooth"); return }
-        if (!a.isEnabled) { setState(TransportState.ERROR, "Nyalakan Bluetooth"); return }
-        setState(TransportState.PROBING, "Memeriksa profil HID...")
+        if (a == null) { setState(TransportState.UNSUPPORTED, "This device does not support Bluetooth"); return }
+        if (!a.isEnabled) { setState(TransportState.ERROR, "Turn on Bluetooth"); return }
+        setState(TransportState.PROBING, "Checking HID profile...")
         registerReceiver()
         val ok = try {
             a.getProfileProxy(app, profileListener, BluetoothProfile.HID_DEVICE)
         } catch (e: Exception) { false }
-        if (!ok) { unsupported("getProfileProxy(HID_DEVICE) gagal"); return }
+        if (!ok) { unsupported("getProfileProxy(HID_DEVICE) failed"); return }
         main.postDelayed(probeTimeout, 4000)
     }
 
     private val probeTimeout = Runnable {
-        if (started && state == TransportState.PROBING) unsupported("Profil HID Device tidak tersedia di ROM ini")
+        if (started && state == TransportState.PROBING) unsupported("HID Device profile is not available on this Android build")
     }
 
     override fun stop() {
@@ -129,7 +129,7 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
                 registered = false
                 hid = null
                 device = null
-                if (started) setState(TransportState.ERROR, "Layanan Bluetooth terputus")
+                if (started) setState(TransportState.ERROR, "Bluetooth service disconnected")
             }
         }
     }
@@ -145,7 +145,7 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
             BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT, 800, 9, 0, 11250, BluetoothHidDeviceAppQosSettings.MAX,
         )
         val ok = try { h.registerApp(sdp, null, qos, executor, callback) } catch (e: Exception) { Log.e("registerApp threw", e); false }
-        if (!ok) { unsupported("registerApp ditolak (ROM memblokir HID Device, atau app lain sedang memakainya)"); return }
+        if (!ok) { unsupported("registerApp was rejected (Android may block HID Device, or another app may be using it)"); return }
         main.removeCallbacks(probeTimeout)
         main.postDelayed(probeTimeout, 4000)
     }
@@ -160,9 +160,9 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
                     prefs.hidUnsupported = false
                     if (!started) return@post
                     connectAttempt = 0
-                    if (prefs.btDeviceAddress != null) connectNow() else setState(TransportState.DISCOVERABLE, "Pilih laptop untuk pairing")
+                    if (prefs.btDeviceAddress != null) connectNow() else setState(TransportState.DISCOVERABLE, "Select a laptop to pair")
                 } else if (started) {
-                    setState(TransportState.RECONNECTING, "Registrasi HID hilang, mendaftar ulang...")
+                    setState(TransportState.RECONNECTING, "HID registration lost; registering again...")
                     main.postDelayed({ if (started) registerApp() }, 1000)
                 }
             }
@@ -183,7 +183,7 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         if (device == dev) device = null
                         if (started && registered) {
-                            setState(TransportState.RECONNECTING, "Terputus, mencoba lagi...")
+                            setState(TransportState.RECONNECTING, "Disconnected; trying again...")
                             scheduleConnect()
                         }
                     }
@@ -219,7 +219,7 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
             main.post {
                 device = null
                 prefs.btDeviceAddress = null
-                if (started) setState(TransportState.DISCOVERABLE, "Laptop melepas koneksi (unplug)")
+                if (started) setState(TransportState.DISCOVERABLE, "Laptop disconnected")
             }
         }
     }
@@ -274,8 +274,8 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
             connectAttempt = 0
             connectNow()
         } else {
-            setState(TransportState.PAIRING, "Menyandingkan dengan ${safeName(dev)}...")
-            try { dev.createBond() } catch (e: Exception) { setState(TransportState.ERROR, "createBond gagal: ${e.message}") }
+            setState(TransportState.PAIRING, "Pairing with ${safeName(dev)}...")
+            try { dev.createBond() } catch (e: Exception) { setState(TransportState.ERROR, "Pairing failed: ${e.message}") }
         }
     }
 
@@ -304,12 +304,12 @@ class BtHidTransport(context: Context, private val prefs: Prefs, private val mai
                     val st = i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
                     if (d.address == prefs.btDeviceAddress) {
                         if (st == BluetoothDevice.BOND_BONDED) { connectAttempt = 0; main.postDelayed({ connectNow() }, 500) }
-                        else if (st == BluetoothDevice.BOND_NONE && state == TransportState.PAIRING) setState(TransportState.DISCOVERABLE, "Pairing dibatalkan")
+                        else if (st == BluetoothDevice.BOND_NONE && state == TransportState.PAIRING) setState(TransportState.DISCOVERABLE, "Pairing cancelled")
                     }
                 }
                 BluetoothAdapter.ACTION_STATE_CHANGED -> {
                     val st = i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1)
-                    if (st == BluetoothAdapter.STATE_OFF && started) setState(TransportState.ERROR, "Bluetooth dimatikan")
+                    if (st == BluetoothAdapter.STATE_OFF && started) setState(TransportState.ERROR, "Bluetooth is turned off")
                 }
             }
         }

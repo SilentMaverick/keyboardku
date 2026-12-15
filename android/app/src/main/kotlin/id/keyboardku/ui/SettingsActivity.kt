@@ -98,51 +98,51 @@ class SettingsActivity : Activity() {
     }
 
     private fun build() {
-        header("Koneksi")
-        radios(listOf("Otomatis" to "AUTO", "Bluetooth HID" to "BT", "WiFi" to "WIFI"), prefs.transportMode) { prefs.transportMode = it }
-        note("Otomatis = Bluetooth HID bila ROM mendukung, kalau tidak WiFi. Perubahan berlaku saat menyambung ulang.")
+        header("Connection")
+        radios(listOf("Automatic" to "AUTO", "Bluetooth HID" to "BT", "Wi-Fi" to "WIFI"), prefs.transportMode) { prefs.transportMode = it }
+        note("Automatic uses Bluetooth HID when supported by your phone; otherwise it uses Wi-Fi. Changes apply after reconnecting.")
         val ip = EditText(this).apply {
-            hint = "IP laptop (opsional, untuk WiFi tanpa broadcast)"
+            hint = "Laptop IP (optional; for Wi-Fi without broadcast discovery)"
             inputType = InputType.TYPE_CLASS_TEXT
             setText(prefs.manualServerIp)
             setTextColor(Color.WHITE)
         }
         col.addView(ip)
-        button("Simpan IP") { prefs.manualServerIp = ip.text.toString().trim(); Toast.makeText(this, "Disimpan", Toast.LENGTH_SHORT).show() }
-        button("Lupakan laptop Bluetooth") { prefs.btDeviceAddress = null; Toast.makeText(this, "Dilupakan", Toast.LENGTH_SHORT).show() }
-        button("Lupakan pairing WiFi") {
+        button("Save IP") { prefs.manualServerIp = ip.text.toString().trim(); Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show() }
+        button("Forget Bluetooth laptop") { prefs.btDeviceAddress = null; Toast.makeText(this, "Forgotten", Toast.LENGTH_SHORT).show() }
+        button("Forget Wi-Fi pairing") {
             prefs.preferredServerName?.let { prefs.clearPsk(it) }
             prefs.preferredServerName = null
-            Toast.makeText(this, "Dilupakan; kode akan diminta lagi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Forgotten; the code will be requested again", Toast.LENGTH_SHORT).show()
         }
-        button("Reset deteksi HID (coba Bluetooth lagi)") { prefs.hidUnsupported = false; Toast.makeText(this, "OK", Toast.LENGTH_SHORT).show() }
+        button("Reset HID detection (try Bluetooth again)") { prefs.hidUnsupported = false; Toast.makeText(this, "OK", Toast.LENGTH_SHORT).show() }
 
         header("Trackpad")
-        seek("Kecepatan pointer", 0.5f, 3.0f, prefs.pointerSpeed, { "%.2f".format(it) }) { prefs.pointerSpeed = it }
-        seek("Akselerasi", 0f, 1f, prefs.pointerAccel, { "%.0f%%".format(it * 100) }) { prefs.pointerAccel = it }
-        seek("Kecepatan scroll", 0.3f, 3.0f, prefs.scrollSpeed, { "%.2f".format(it) }) { prefs.scrollSpeed = it }
+        seek("Pointer speed", 0.5f, 3.0f, prefs.pointerSpeed, { "%.2f".format(it) }) { prefs.pointerSpeed = it }
+        seek("Acceleration", 0f, 1f, prefs.pointerAccel, { "%.0f%%".format(it * 100) }) { prefs.pointerAccel = it }
+        seek("Scroll speed", 0.3f, 3.0f, prefs.scrollSpeed, { "%.2f".format(it) }) { prefs.scrollSpeed = it }
         switch("Natural scroll", prefs.naturalScroll) { prefs.naturalScroll = it }
-        switch("Tap untuk klik", prefs.tapToClick) { prefs.tapToClick = it }
+        switch("Tap to click", prefs.tapToClick) { prefs.tapToClick = it }
 
         header("Air mouse (gyro)")
-        switch("Aktifkan air mouse", prefs.airMouseEnabled) { prefs.airMouseEnabled = it }
+        switch("Enable air mouse", prefs.airMouseEnabled) { prefs.airMouseEnabled = it }
         seek("Derajat putaran per lebar layar", 20f, 90f, prefs.airDegreesPerScreen, { "%.0f°".format(it) }) { prefs.airDegreesPerScreen = it }
         seek("Steadiness (tightening)", 0f, 10f, prefs.airSteadiness, { "%.1f °/s".format(it) }) { prefs.airSteadiness = it }
         seek("Smoothing", 0f, 10f, prefs.airSmoothing, { if (it < 0.1f) "off" else "%.1f °/s".format(it) }) { prefs.airSmoothing = it }
-        radios(listOf("Akselerasi off" to "0", "rendah" to "1", "standar" to "2"), prefs.airAccel.toString()) { prefs.airAccel = it.toInt() }
-        switch("Selalu aktif (tanpa menahan jari)", prefs.airAlwaysOn) { prefs.airAlwaysOn = it }
-        switch("Kalibrasi otomatis saat diam", prefs.airAutoBias) { prefs.airAutoBias = it }
+        radios(listOf("Acceleration off" to "0", "low" to "1", "standard" to "2"), prefs.airAccel.toString()) { prefs.airAccel = it.toInt() }
+        switch("Always on (no finger hold)", prefs.airAlwaysOn) { prefs.airAlwaysOn = it }
+        switch("Auto-calibrate when still", prefs.airAutoBias) { prefs.airAutoBias = it }
         button("Hapus kalibrasi manual") {
             prefs.airBiasX = 0f; prefs.airBiasY = 0f; prefs.airBiasZ = 0f
-            Toast.makeText(this, "Kalibrasi dihapus. Untuk kalibrasi ulang: tekan lama tombol air-mouse di layar utama.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Calibration cleared. To recalibrate, long-press the air-mouse button on the main screen.", Toast.LENGTH_LONG).show()
         }
-        note("Tahan jari di trackpad untuk menggerakkan kursor dengan memutar HP (clutch). Tap tetap klik, dua jari tetap scroll.")
+        note("Hold a finger on the trackpad and rotate your phone to move the cursor. Tapping still clicks; two fingers still scroll.")
 
         header("Daya")
-        seek("Redupkan layar setelah (detik, 0 = tidak)", 0f, 120f, prefs.dimAfterSeconds.toFloat(), { "%.0f s".format(it) }) { prefs.dimAfterSeconds = it.toInt() }
-        switch("Mode saku (matikan layar saat sensor jarak tertutup)", prefs.pocketMode) { prefs.pocketMode = it }
+        seek("Dim screen after (seconds, 0 = never)", 0f, 120f, prefs.dimAfterSeconds.toFloat(), { "%.0f s".format(it) }) { prefs.dimAfterSeconds = it.toInt() }
+        switch("Pocket mode (turn screen off when proximity sensor is covered)", prefs.pocketMode) { prefs.pocketMode = it }
 
-        header("Perangkat")
-        button("Checklist Xiaomi/Oppo/Vivo (autostart, baterai)") { startActivity(Intent(this, OnboardingActivity::class.java)) }
+        header("Device")
+        button("Xiaomi/Oppo/Vivo checklist (autostart, battery)") { startActivity(Intent(this, OnboardingActivity::class.java)) }
     }
 }

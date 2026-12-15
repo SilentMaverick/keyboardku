@@ -85,7 +85,7 @@ class StatusBar(context: Context) : LinearLayout(context) {
         val parts = ArrayList<String>(3)
         detailText?.let { if (it.isNotEmpty()) parts.add(it) }
         if (rtt >= 0) parts.add("RTT ${"%.0f".format(rtt)} ms")
-        if (unsent > 0) parts.add("$unsent karakter tidak terkirim (BT)")
+        if (unsent > 0) parts.add("$unsent characters unsent (BT)")
         sub.text = parts.joinToString(" · ")
         sub.visibility = if (parts.isEmpty()) GONE else VISIBLE
     }

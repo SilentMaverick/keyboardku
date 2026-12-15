@@ -144,7 +144,7 @@ class UdpTransport(context: Context, private val prefs: Prefs, private val main:
 
     private fun connectAsync() {
         if (worker?.isAlive == true) return
-        if (state != TransportState.RECONNECTING) setState(TransportState.CONNECTING, "Mencari server...")
+        if (state != TransportState.RECONNECTING) setState(TransportState.CONNECTING, "Searching for server...")
         val code = pendingCode
         val manualIp = prefs.manualServerIp.trim()
         val preferred = prefs.preferredServerName
@@ -187,11 +187,11 @@ class UdpTransport(context: Context, private val prefs: Prefs, private val main:
             }
             HandshakeResult.Kind.WRONG_CODE -> {
                 pendingCode = null
-                setState(TransportState.PAIRING, "Kode salah")
+                setState(TransportState.PAIRING, "Incorrect code")
                 listener?.onPairingCodeNeeded(this, r.serverName ?: "?")
             }
             HandshakeResult.Kind.CHOOSE -> {
-                setState(TransportState.CONNECTING, "Pilih server")
+                setState(TransportState.CONNECTING, "Select a server")
                 listener?.onServerChoice(this, r.names)
             }
             HandshakeResult.Kind.FAIL -> {
@@ -425,7 +425,7 @@ class UdpTransport(context: Context, private val prefs: Prefs, private val main:
                 ch.register(sel, SelectionKey.OP_READ)
 
                 val offers = discover(ch, sel)
-                if (offers.isEmpty()) return HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Server tidak ditemukan")
+                if (offers.isEmpty()) return HandshakeResult(HandshakeResult.Kind.FAIL, detail = "No server found")
                 val chosen = offers.firstOrNull { it.name == preferred } ?: if (offers.size == 1) offers[0] else null
                 if (chosen == null) {
                     ch.close()
@@ -496,16 +496,16 @@ class UdpTransport(context: Context, private val prefs: Prefs, private val main:
                                     P.REJ_UNKNOWN_PEER -> { prefs.clearPsk(chosen.name); HandshakeResult(HandshakeResult.Kind.NEED_CODE, serverName = chosen.name) }
                                     P.REJ_BAD_MAC -> if (pairCode != null) HandshakeResult(HandshakeResult.Kind.WRONG_CODE, serverName = chosen.name)
                                                      else { prefs.clearPsk(chosen.name); HandshakeResult(HandshakeResult.Kind.NEED_CODE, serverName = chosen.name) }
-                                    P.REJ_RATE_LIMITED -> { Thread.sleep(retryMs.toLong().coerceIn(200, 3000)); HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Terlalu banyak percobaan") }
-                                    P.REJ_PAIRING_DISABLED -> HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Server menolak pairing baru")
-                                    else -> HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Ditolak ($reason)")
+                                    P.REJ_RATE_LIMITED -> { Thread.sleep(retryMs.toLong().coerceIn(200, 3000)); HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Too many attempts") }
+                                    P.REJ_PAIRING_DISABLED -> HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Server rejected new pairing")
+                                    else -> HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Rejected ($reason)")
                                 }
                             }
                         }
                     }
                 }
                 ch.close()
-                return HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Server tidak menjawab")
+                return HandshakeResult(HandshakeResult.Kind.FAIL, detail = "Server did not respond")
             } catch (e: Exception) {
                 Log.e("handshake error", e)
                 try { ch?.close() } catch (_: Exception) {}

@@ -111,8 +111,8 @@ class MainActivity : Activity(), Transport.Listener {
         root.addView(trackpad, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(keysBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(makeMouseButton("Kiri", Keys.BTN_LEFT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
-        buttons.addView(makeMouseButton("Kanan", Keys.BTN_RIGHT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
+        buttons.addView(makeMouseButton("Left", Keys.BTN_LEFT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
+        buttons.addView(makeMouseButton("Right", Keys.BTN_RIGHT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
         root.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(capture, LinearLayout.LayoutParams(1, 1))
         // Edge-to-edge (enforced on Android 15+): keep our own bars out of the status bar, display
@@ -151,9 +151,9 @@ class MainActivity : Activity(), Transport.Listener {
         airEngine.calibrationListener = { done, progress ->
             if (done) {
                 prefs.airBiasX = airEngine.biasX; prefs.airBiasY = airEngine.biasY; prefs.airBiasZ = airEngine.biasZ
-                trackpad.hintText = "Kalibrasi selesai"
-                main.postDelayed({ if (airMouseOn) trackpad.hintText = "Air mouse aktif" }, 1500)
-            } else trackpad.hintText = "Kalibrasi... $progress%"
+                trackpad.hintText = "Calibration complete"
+                main.postDelayed({ if (airMouseOn) trackpad.hintText = "Air mouse active" }, 1500)
+            } else trackpad.hintText = "Calibrating... $progress%"
         }
         status.onAction = { actionButton() }
         status.onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -232,7 +232,7 @@ class MainActivity : Activity(), Transport.Listener {
         airEngine.hostScreenWidthPx = if (prefs.hostScreenWidth > 0) prefs.hostScreenWidth.toFloat() else 1920f
         if (airMouseOn) {
             airEngine.clutch = prefs.airAlwaysOn || touchClutch
-            trackpad.hintText = if (prefs.airAlwaysOn) "Air mouse: gerakkan HP" else "Air mouse: tahan jari di sini lalu gerakkan HP"
+            trackpad.hintText = if (prefs.airAlwaysOn) "Air mouse: move your phone" else "Air mouse: hold a finger here and move your phone"
         }
         dimmer.dimAfterMs = prefs.dimAfterSeconds * 1000L
         if (prefs.airMouseEnabled != airMouseOn) setAirMouse(prefs.airMouseEnabled)
@@ -240,7 +240,7 @@ class MainActivity : Activity(), Transport.Listener {
 
     private fun setAirMouse(on: Boolean) {
         if (on && !sensors.available) {
-            Toast.makeText(this, "HP ini tidak punya gyroscope", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "This phone has no gyroscope", Toast.LENGTH_SHORT).show()
             return
         }
         airMouseOn = on
@@ -250,7 +250,7 @@ class MainActivity : Activity(), Transport.Listener {
         if (on) {
             sensors.start()
             airEngine.clutch = prefs.airAlwaysOn
-            trackpad.hintText = if (prefs.airAlwaysOn) "Air mouse: gerakkan HP" else "Air mouse: tahan jari di sini lalu gerakkan HP"
+            trackpad.hintText = if (prefs.airAlwaysOn) "Air mouse: move your phone" else "Air mouse: hold a finger here and move your phone"
         } else {
             sensors.stop()
             airEngine.clutch = false
@@ -262,7 +262,7 @@ class MainActivity : Activity(), Transport.Listener {
         if (!airMouseOn) setAirMouse(true)
         if (!airMouseOn) return
         sensors.wake()
-        trackpad.hintText = "Diamkan HP di meja..."
+        trackpad.hintText = "Keep your phone still on a table..."
         airEngine.startCalibration()
     }
 
@@ -299,7 +299,7 @@ class MainActivity : Activity(), Transport.Listener {
         if (requestCode == 1) {
             val btDenied = permissions.indices.any { permissions[it].startsWith("android.permission.BLUETOOTH") && grantResults[it] != PackageManager.PERMISSION_GRANTED }
             if (btDenied) {
-                Toast.makeText(this, "Tanpa izin Bluetooth, hanya mode WiFi yang tersedia", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "Without Bluetooth permission, only Wi-Fi mode is available", Toast.LENGTH_LONG).show()
                 if (prefs.transportMode == "AUTO") prefs.transportMode = "WIFI"
             }
             startAndBind()
@@ -316,7 +316,7 @@ class MainActivity : Activity(), Transport.Listener {
             when {
                 state == TransportState.CONNECTED -> "Ganti"
                 t is BtHidTransport -> "Pair"
-                else -> "Cari"
+                else -> "Search"
             }
         )
         if (t is UdpTransport && state == TransportState.CONNECTED && t.hostScreenWidth > 0) {
@@ -332,21 +332,21 @@ class MainActivity : Activity(), Transport.Listener {
             hint = "6 digit"
         }
         AlertDialog.Builder(this)
-            .setTitle("Kode pairing untuk $serverName")
-            .setMessage("Ketik kode 6 digit yang ditampilkan server KeyboardKu di laptop.")
+            .setTitle("Pairing code for $serverName")
+            .setMessage("Enter the 6-digit code shown by the KeyboardKu server on your laptop.")
             .setView(input)
-            .setPositiveButton("Sambung") { _, _ ->
+            .setPositiveButton("Connect") { _, _ ->
                 val code = input.text.toString().trim()
                 if (code.length == 6 && code.all { it.isDigit() }) (t as? UdpTransport)?.pairWithCode(code)
-                else Toast.makeText(this, "Kode harus 6 digit", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(this, "The code must contain 6 digits", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton("Cancel", null)
             .show()
     }
 
     override fun onServerChoice(t: Transport, names: List<String>) {
         AlertDialog.Builder(this)
-            .setTitle("Pilih laptop")
+            .setTitle("Choose a laptop")
             .setItems(names.toTypedArray()) { _, i ->
                 prefs.preferredServerName = names[i]
                 (t as? UdpTransport)?.retry()
@@ -360,8 +360,8 @@ class MainActivity : Activity(), Transport.Listener {
         val s = service ?: return
         val t = s.manager.current ?: return
         if (t.state == TransportState.CONNECTED) {
-            val items = arrayOf("Pakai Bluetooth HID", "Pakai WiFi", "Otomatis", "Putuskan")
-            AlertDialog.Builder(this).setTitle("Koneksi").setItems(items) { _, i ->
+            val items = arrayOf("Use Bluetooth HID", "Use Wi-Fi", "Automatic", "Disconnect")
+            AlertDialog.Builder(this).setTitle("Connection").setItems(items) { _, i ->
                 when (i) {
                     0 -> s.manager.switchTo("BT")
                     1 -> s.manager.switchTo("WIFI")
@@ -374,8 +374,8 @@ class MainActivity : Activity(), Transport.Listener {
         when (t) {
             is BtHidTransport -> btPairMenu(t)
             is UdpTransport -> {
-                val items = arrayOf("Cari lagi", "Pairing ulang (lupakan kunci)", "Pakai Bluetooth HID")
-                AlertDialog.Builder(this).setTitle("WiFi").setItems(items) { _, i ->
+                val items = arrayOf("Search again", "Pair again (forget key)", "Use Bluetooth HID")
+                AlertDialog.Builder(this).setTitle("Wi-Fi").setItems(items) { _, i ->
                     when (i) {
                         0 -> t.retry()
                         1 -> { t.serverName?.let { prefs.clearPsk(it) }; prefs.preferredServerName?.let { prefs.clearPsk(it) }; t.retry() }
@@ -387,14 +387,14 @@ class MainActivity : Activity(), Transport.Listener {
     }
 
     private fun btPairMenu(bt: BtHidTransport) {
-        val items = arrayOf("Cari & sandingkan laptop (dari HP)", "Jadikan HP terlihat 120 s (pairing dari Windows)", "Sambung ulang", "Pakai WiFi saja", "Coba lagi deteksi HID")
+        val items = arrayOf("Find and pair laptop from phone", "Make phone discoverable for 120 s (pair from Windows)", "Reconnect", "Use Wi-Fi only", "Retry HID detection")
         AlertDialog.Builder(this).setTitle("Bluetooth HID").setItems(items) { _, i ->
             when (i) {
                 0 -> showBtScanDialog(bt)
                 1 -> {
                     try {
                         startActivity(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE).putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120))
-                    } catch (e: Exception) { Toast.makeText(this, "Gagal: $e", Toast.LENGTH_SHORT).show() }
+                    } catch (e: Exception) { Toast.makeText(this, "Failed: $e", Toast.LENGTH_SHORT).show() }
                 }
                 2 -> bt.connectNow()
                 3 -> service?.manager?.switchTo("WIFI")
@@ -410,7 +410,7 @@ class MainActivity : Activity(), Transport.Listener {
         override fun onDeviceFound(name: String, address: String, bonded: Boolean) {
             if (btDevices.any { it.second == address }) return
             btDevices.add(name to address)
-            btAdapter?.add(if (bonded) "$name  (sudah tersanding)" else name)
+            btAdapter?.add(if (bonded) "$name  (already paired)" else name)
             btAdapter?.notifyDataSetChanged()
         }
         override fun onScanFinished() {}
@@ -421,9 +421,9 @@ class MainActivity : Activity(), Transport.Listener {
         val adapter = ArrayAdapter<String>(this, android.R.layout.simple_list_item_1)
         btAdapter = adapter
         val dlg = AlertDialog.Builder(this)
-            .setTitle("Pilih laptop (Bluetooth harus aktif di laptop)")
+            .setTitle("Choose a laptop (Bluetooth must be enabled on the laptop)")
             .setAdapter(adapter) { _, i -> bt.selectDevice(btDevices[i].second) }
-            .setNegativeButton("Batal", null)
+            .setNegativeButton("Cancel", null)
             .setOnDismissListener { bt.stopPairingScan(); btAdapter = null }
             .create()
         dlg.show()

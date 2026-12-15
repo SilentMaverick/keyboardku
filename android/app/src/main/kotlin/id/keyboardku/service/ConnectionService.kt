@@ -149,14 +149,14 @@ class ConnectionService : Service() {
         }
 
         fun stateLabel(s: TransportState): String = when (s) {
-            TransportState.IDLE -> "nonaktif"
-            TransportState.PROBING -> "memeriksa"
-            TransportState.DISCOVERABLE -> "siap pairing"
-            TransportState.PAIRING -> "pairing"
-            TransportState.CONNECTING -> "menghubungkan"
-            TransportState.CONNECTED -> "terhubung"
-            TransportState.RECONNECTING -> "menyambung ulang"
-            TransportState.UNSUPPORTED -> "tidak didukung"
+            TransportState.IDLE -> "Idle"
+            TransportState.PROBING -> "Searching"
+            TransportState.DISCOVERABLE -> "Ready to pair"
+            TransportState.PAIRING -> "Pairing"
+            TransportState.CONNECTING -> "Connecting"
+            TransportState.CONNECTED -> "Connected"
+            TransportState.RECONNECTING -> "Reconnecting"
+            TransportState.UNSUPPORTED -> "Unsupported"
             TransportState.ERROR -> "error"
         }
     }

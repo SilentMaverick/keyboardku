@@ -50,19 +50,19 @@ class OnboardingActivity : Activity() {
         }
 
         val brand = Build.MANUFACTURER.lowercase()
-        text("Agar koneksi tidak diputus oleh sistem", 20f, 0xFF64B5F6.toInt())
-        text("HP ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DISPLAY}) membatasi aplikasi latar secara agresif. KeyboardKu berjalan sebagai layanan foreground, tetapi ROM ini tetap bisa mematikannya beberapa detik setelah layar mati kecuali pengaturan berikut diubah:")
+        text("Keep the connection from being stopped by the system", 20f, 0xFF64B5F6.toInt())
+        text("Your ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DISPLAY}) aggressively limits background apps. KeyboardKu runs as a foreground service, but this ROM may still stop it shortly after the screen turns off unless you change these settings:")
 
-        text("1. Izinkan aplikasi berjalan otomatis / Autostart", 15f)
-        button("Buka pengaturan Autostart") { openAutostart(brand) }
+        text("1. Allow the app to start automatically", 15f)
+        button("Open Autostart settings") { openAutostart(brand) }
 
-        text("2. Baterai: pilih \"Tanpa batasan\" / \"No restrictions\" untuk KeyboardKu", 15f)
-        button("Buka info aplikasi (Baterai)") {
+        text("2. Battery: choose \"No restrictions\" for KeyboardKu", 15f)
+        button("Open app info (Battery)") {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
         val pm = getSystemService(POWER_SERVICE) as PowerManager
         if (!pm.isIgnoringBatteryOptimizations(packageName)) {
-            button("Kecualikan dari optimasi baterai Android") {
+            button("Exclude from Android battery optimization") {
                 try {
                     startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
                 } catch (e: Exception) {
@@ -71,20 +71,20 @@ class OnboardingActivity : Activity() {
             }
         }
 
-        text("3. Di layar Recent Apps, kunci (gembok) KeyboardKu agar tidak dibersihkan.", 15f)
+        text("3. In Recent Apps, lock KeyboardKu so it is not cleared.", 15f)
         if (brand.contains("xiaomi") || brand.contains("redmi") || brand.contains("poco")) {
-            text("HyperOS 2: Pengaturan > Aplikasi > Kelola aplikasi > KeyboardKu > Penghemat baterai > Tanpa batasan; dan matikan \"Batasi aktivitas latar\".", 13f, 0xFF9E9E9E.toInt())
+            text("HyperOS 2: Settings > Apps > Manage apps > KeyboardKu > Battery saver > No restrictions; turn off \"Restrict background activity\".", 13f, 0xFF9E9E9E.toInt())
         }
         if (brand.contains("oppo") || brand.contains("realme") || brand.contains("oneplus")) {
-            text("ColorOS/Realme UI: Pengaturan > Baterai > Lainnya > Izinkan aktivitas latar; dan Manajer Startup.", 13f, 0xFF9E9E9E.toInt())
+            text("ColorOS/Realme UI: Settings > Battery > More > Allow background activity; also check Startup Manager.", 13f, 0xFF9E9E9E.toInt())
         }
         if (brand.contains("vivo") || brand.contains("iqoo")) {
-            text("Vivo: i Manager > Manajer aplikasi > Autostart; Baterai > Konsumsi daya latar tinggi > izinkan.", 13f, 0xFF9E9E9E.toInt())
+            text("Vivo: i Manager > App manager > Autostart; Battery > High background power use > Allow.", 13f, 0xFF9E9E9E.toInt())
         }
 
-        text("4. Bluetooth HID: bila koneksi gagal, sandingkan dari HP (menu Pair) bukan dari Windows. Untuk WiFi, jalankan keyboardku-server di laptop dan izinkan Windows Firewall (jaringan Privat).", 13f, 0xFF9E9E9E.toInt())
+        text("4. Bluetooth HID: if pairing fails, pair from your phone (Pair menu), not Windows. For Wi-Fi, run keyboardku-server on your laptop and allow it through Windows Firewall on Private networks.", 13f, 0xFF9E9E9E.toInt())
 
-        button("Selesai") {
+        button("Done") {
             prefs.onboardingDone = true
             prefs.onboardingOsVersion = Build.DISPLAY
             finish()
@@ -111,6 +111,6 @@ class OnboardingActivity : Activity() {
         for (i in candidates) {
             try { startActivity(i); return } catch (_: Exception) {}
         }
-        Toast.makeText(this, "Buka pengaturan Autostart secara manual", Toast.LENGTH_LONG).show()
+        Toast.makeText(this, "Open Autostart settings manually", Toast.LENGTH_LONG).show()
     }
 }
