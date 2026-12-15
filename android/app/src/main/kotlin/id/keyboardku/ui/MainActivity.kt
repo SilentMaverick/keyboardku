@@ -149,7 +149,10 @@ class MainActivity : Activity(), Transport.Listener {
             insets
         }
         setContentView(root)
-        showControlPage(ControlPage.TRACKPAD)
+        val initialPage = savedInstanceState?.getString("controlPage")
+            ?.let { runCatching { ControlPage.valueOf(it) }.getOrNull() }
+            ?: ControlPage.TRACKPAD
+        showControlPage(initialPage)
 
         keyboard.listener = {
             keysBar.refreshMods()
@@ -217,6 +220,12 @@ class MainActivity : Activity(), Transport.Listener {
 
     private fun showControlPage(page: ControlPage) {
         controlPage = page
+        val orientation = if (page == ControlPage.TRACKPAD) {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        } else {
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        }
+        if (requestedOrientation != orientation) requestedOrientation = orientation
         trackpad.visibility = if (page == ControlPage.TRACKPAD) ViewGroup.VISIBLE else ViewGroup.GONE
         gamepad.visibility = if (page == ControlPage.GAMEPAD) ViewGroup.VISIBLE else ViewGroup.GONE
         fullKeyboard.visibility = if (page == ControlPage.KEYBOARD) ViewGroup.VISIBLE else ViewGroup.GONE
@@ -229,6 +238,11 @@ class MainActivity : Activity(), Transport.Listener {
                 setColor(if (item == page) 0xFF1565C0.toInt() else 0xFF1F1F1F.toInt())
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("controlPage", controlPage.name)
+        super.onSaveInstanceState(outState)
     }
 
     // ------------------------------------------------------------------ lifecycle

@@ -25,7 +25,7 @@ class CameraStickView(context: Context, private val sink: InputSink) : View(cont
     private val turnLoop = object : Runnable {
         override fun run() {
             if (!active) return
-            if (hypot(offsetX, offsetY) > 0.04f) sink.move(offsetX * 10f, offsetY * 10f)
+            if (hypot(offsetX, offsetY) > 0.04f) sink.move(offsetX * 40f, offsetY * 40f)
             handler.postDelayed(this, 16L)
         }
     }

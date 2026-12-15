@@ -35,6 +35,7 @@ class FullKeyboardView(
             isHorizontalScrollBarEnabled = false
             addView(LinearLayout(context).apply {
                 orientation = HORIZONTAL
+                isMotionEventSplittingEnabled = true
                 key("Esc", Keys.ESC, 1.1f)
                 for (i in 0..11) key("F${i + 1}", Keys.F1 + i)
                 key("Prt", Keys.PRTSC)
@@ -81,6 +82,7 @@ class FullKeyboardView(
         }
 
         val clicks = LinearLayout(context).apply { orientation = HORIZONTAL }
+        clicks.isMotionEventSplittingEnabled = true
         clicks.addView(touchButton("Left click", { mouseButton(Keys.BTN_LEFT, true) }, { mouseButton(Keys.BTN_LEFT, false) }), weighted(1f))
         clicks.addView(touchButton("Right click", { mouseButton(Keys.BTN_RIGHT, true) }, { mouseButton(Keys.BTN_RIGHT, false) }), weighted(1f))
         addView(clicks, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (48 * dp).toInt()))
@@ -92,6 +94,7 @@ class FullKeyboardView(
         addView(LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
             build()
         }, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
     }

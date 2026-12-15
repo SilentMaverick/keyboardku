@@ -31,19 +31,23 @@ class GamepadView(
         val controls = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
         }
         val movement = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER
             setBackgroundColor(0xFF0B0D10.toInt())
+            isMotionEventSplittingEnabled = true
         }
         movement.addView(label("MOVE"), LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (26 * dp).toInt()))
         movement.addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
             addView(key("W", HidKeymap.usageFor('W')), keyParams())
         })
         movement.addView(LinearLayout(context).apply {
             gravity = Gravity.CENTER
+            isMotionEventSplittingEnabled = true
             addView(key("A", HidKeymap.usageFor('A')), keyParams())
             addView(key("S", HidKeymap.usageFor('S')), keyParams())
             addView(key("D", HidKeymap.usageFor('D')), keyParams())
@@ -56,10 +60,11 @@ class GamepadView(
         })
         addView(controls, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        val actions = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER }
+        val actions = LinearLayout(context).apply { orientation = HORIZONTAL; gravity = Gravity.CENTER; isMotionEventSplittingEnabled = true }
         actions.addView(modifier("Shift", Keys.MOD_LSHIFT), actionParams(1.1f))
         actions.addView(key("E", HidKeymap.usageFor('E')), actionParams())
         actions.addView(key("Q", HidKeymap.usageFor('Q')), actionParams())
+        actions.addView(key("Space", Keys.SPACE), actionParams(1.6f))
         actions.addView(mouse("L Click", Keys.BTN_LEFT), actionParams(1.3f))
         actions.addView(mouse("R Click", Keys.BTN_RIGHT), actionParams(1.3f))
         addView(actions, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (60 * dp).toInt()))
