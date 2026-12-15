@@ -14,9 +14,10 @@ class KeyboardState(private val sink: InputSink) {
         private set
     var oneShotMods = 0
         private set
+    private var heldMods = 0
     var listener: (() -> Unit)? = null
 
-    val effectiveMods: Int get() = lockedMods or oneShotMods
+    val effectiveMods: Int get() = lockedMods or oneShotMods or heldMods
 
     private fun emit(extraMods: Int = 0) {
         sink.keyState(effectiveMods or extraMods, held)
@@ -80,11 +81,21 @@ class KeyboardState(private val sink: InputSink) {
         listener?.invoke()
     }
 
+    /** Hold or release a modifier from a touch-keyboard control. */
+    fun holdModifier(mod: Int, down: Boolean) {
+        val next = if (down) heldMods or mod else heldMods and mod.inv()
+        if (next == heldMods) return
+        heldMods = next
+        emit()
+        listener?.invoke()
+    }
+
     fun isLocked(mod: Int) = lockedMods and mod != 0
     fun isOneShot(mod: Int) = oneShotMods and mod != 0
 
     fun releaseAll() {
         held.fill(0)
+        heldMods = 0
         lockedMods = 0
         oneShotMods = 0
         emit()

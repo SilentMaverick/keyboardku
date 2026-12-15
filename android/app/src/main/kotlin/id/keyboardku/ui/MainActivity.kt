@@ -45,6 +45,8 @@ import id.keyboardku.transport.TransportState
 import id.keyboardku.transport.UdpTransport
 
 class MainActivity : Activity(), Transport.Listener {
+    private enum class ControlPage { TRACKPAD, GAMEPAD, KEYBOARD }
+
     private lateinit var prefs: Prefs
     private val main = Handler(Looper.getMainLooper())
 
@@ -63,7 +65,12 @@ class MainActivity : Activity(), Transport.Listener {
     private lateinit var keyboard: KeyboardState
     private lateinit var status: StatusBar
     private lateinit var trackpad: TrackpadView
+    private lateinit var gamepad: GamepadView
+    private lateinit var fullKeyboard: FullKeyboardView
     private lateinit var keysBar: SpecialKeysBar
+    private lateinit var trackpadButtons: LinearLayout
+    private val pageButtons = HashMap<ControlPage, TextView>()
+    private var controlPage = ControlPage.TRACKPAD
     private lateinit var capture: KeyCaptureEditText
     private lateinit var airEngine: AirMouseEngine
     private lateinit var sensors: MotionSensorSource
@@ -103,17 +110,30 @@ class MainActivity : Activity(), Transport.Listener {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(Color.BLACK) }
         status = StatusBar(this)
         trackpad = TrackpadView(this, sink)
+        gamepad = GamepadView(this, keyboard, sink) { bit, down -> trackpad.engine.physicalButton(bit, down) }
+        fullKeyboard = FullKeyboardView(this, keyboard, sink) { bit, down -> trackpad.engine.physicalButton(bit, down) }
         keysBar = SpecialKeysBar(this, keyboard, sink)
         capture = KeyCaptureEditText(this, keyboard, sink)
         val dp = resources.displayMetrics.density
 
         root.addView(status, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        val tabs = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding((5 * dp).toInt(), (3 * dp).toInt(), (5 * dp).toInt(), (3 * dp).toInt()) }
+        for ((page, label) in listOf(ControlPage.TRACKPAD to "Trackpad", ControlPage.GAMEPAD to "Game", ControlPage.KEYBOARD to "Keyboard")) {
+            val tab = makePageButton(label, page)
+            pageButtons[page] = tab
+            tabs.addView(tab, LinearLayout.LayoutParams(0, (40 * dp).toInt(), 1f).apply {
+                val gap = (3 * dp).toInt(); setMargins(gap, 0, gap, 0)
+            })
+        }
+        root.addView(tabs, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (46 * dp).toInt()))
         root.addView(trackpad, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(gamepad, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        root.addView(fullKeyboard, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
         root.addView(keysBar, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        buttons.addView(makeMouseButton("Left", Keys.BTN_LEFT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
-        buttons.addView(makeMouseButton("Right", Keys.BTN_RIGHT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
-        root.addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        trackpadButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        trackpadButtons.addView(makeMouseButton("Left", Keys.BTN_LEFT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
+        trackpadButtons.addView(makeMouseButton("Right", Keys.BTN_RIGHT), LinearLayout.LayoutParams(0, (48 * dp).toInt(), 1f))
+        root.addView(trackpadButtons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         root.addView(capture, LinearLayout.LayoutParams(1, 1))
         // Edge-to-edge (enforced on Android 15+): keep our own bars out of the status bar, display
         // cutout, gesture-navigation bar and the on-screen keyboard.
@@ -129,6 +149,7 @@ class MainActivity : Activity(), Transport.Listener {
             insets
         }
         setContentView(root)
+        showControlPage(ControlPage.TRACKPAD)
 
         keyboard.listener = {
             keysBar.refreshMods()
@@ -180,6 +201,34 @@ class MainActivity : Activity(), Transport.Listener {
             true
         }
         return tv
+    }
+
+    private fun makePageButton(label: String, page: ControlPage): TextView {
+        val dp = resources.displayMetrics.density
+        return TextView(this).apply {
+            text = label
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            background = GradientDrawable().apply { cornerRadius = 8 * dp; setColor(0xFF1F1F1F.toInt()) }
+            setOnClickListener { showControlPage(page) }
+        }
+    }
+
+    private fun showControlPage(page: ControlPage) {
+        controlPage = page
+        trackpad.visibility = if (page == ControlPage.TRACKPAD) ViewGroup.VISIBLE else ViewGroup.GONE
+        gamepad.visibility = if (page == ControlPage.GAMEPAD) ViewGroup.VISIBLE else ViewGroup.GONE
+        fullKeyboard.visibility = if (page == ControlPage.KEYBOARD) ViewGroup.VISIBLE else ViewGroup.GONE
+        keysBar.visibility = if (page == ControlPage.TRACKPAD) ViewGroup.VISIBLE else ViewGroup.GONE
+        trackpadButtons.visibility = if (page == ControlPage.TRACKPAD) ViewGroup.VISIBLE else ViewGroup.GONE
+        val dp = resources.displayMetrics.density
+        for ((item, button) in pageButtons) {
+            button.background = GradientDrawable().apply {
+                cornerRadius = 8 * dp
+                setColor(if (item == page) 0xFF1565C0.toInt() else 0xFF1F1F1F.toInt())
+            }
+        }
     }
 
     // ------------------------------------------------------------------ lifecycle
